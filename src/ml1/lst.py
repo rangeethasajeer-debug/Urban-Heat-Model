@@ -3,6 +3,7 @@
 Contracts (ML-1 notebook plan):
     mask_landsat(img) -> ee.Image with unusable pixels masked
     to_celsius(img)   -> ee.Image band lst_c (°C)
+    median_lst(col)   -> ee.Image band lst_c, per-pixel median
 """
 
 from __future__ import annotations
@@ -64,3 +65,21 @@ def to_celsius(img):
     )
     # Band maths drops properties such as the acquisition date; copy them back
     return ee.Image(lst.copyProperties(img, img.propertyNames()))
+
+
+def median_lst(col):
+    """Per-pixel median land surface temperature over a collection.
+
+    Each pixel uses only its unmasked observations; a pixel with none stays
+    masked. The result has no native projection, so any export or statistic
+    must state the CRS and grid explicitly.
+
+    Args:
+        col: ``ee.ImageCollection`` already masked and converted, e.g.
+            ``landsat.map(mask_landsat).map(to_celsius)``.
+
+    Returns:
+        ``ee.Image`` with the single band ``lst_c``. Evaluating it fails if the
+        collection is empty or has no ``lst_c`` band.
+    """
+    return col.median().select("lst_c")

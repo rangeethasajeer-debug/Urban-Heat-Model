@@ -8,7 +8,7 @@ import os
 
 import pytest
 
-from ml1.lst import QA_REJECT, mask_landsat, to_celsius
+from ml1.lst import QA_REJECT, mask_landsat, median_lst, to_celsius
 
 CLEAR_LAND = 21824  # a typical QA_PIXEL value for a clear land pixel
 THERMAL_DN = 45000
@@ -81,3 +81,24 @@ def test_conversion_keeps_masked_pixels_empty(ee):
 def test_conversion_keeps_the_acquisition_date(ee):
     scene = _scene(ee, CLEAR_LAND).set("system:time_start", 1_690_000_000_000)
     assert to_celsius(scene).get("system:time_start").getInfo() == 1_690_000_000_000
+
+
+def _temperature(ee, value, valid=True):
+    return ee.Image.constant(value).toFloat().rename("lst_c").updateMask(int(valid))
+
+
+def test_median_ignores_masked_observations(ee):
+    col = ee.ImageCollection(
+        [_temperature(ee, 20), _temperature(ee, 30), _temperature(ee, 40), _temperature(ee, 100, valid=False)]
+    )
+    assert _pixel(ee, median_lst(col)) == {"lst_c": 30}
+
+
+def test_median_with_no_valid_observation_is_empty(ee):
+    col = ee.ImageCollection([_temperature(ee, 20, valid=False)])
+    assert _pixel(ee, median_lst(col)) == {"lst_c": None}
+
+
+def test_median_of_empty_collection_fails(ee):
+    with pytest.raises(ee.EEException, match="lst_c"):
+        _pixel(ee, median_lst(ee.ImageCollection([])))
