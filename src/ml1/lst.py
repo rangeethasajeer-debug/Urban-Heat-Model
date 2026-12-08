@@ -142,6 +142,7 @@ def export_template(img, aoi, cfg: dict[str, Any], path: str | Path) -> Path:
     import ee
     import geopandas as gpd
     import rasterio
+    from rasterio.features import geometry_mask
     from rasterio.io import MemoryFile
     from shapely.geometry import shape
 
@@ -149,7 +150,7 @@ def export_template(img, aoi, cfg: dict[str, Any], path: str | Path) -> Path:
     outline = gpd.GeoSeries([shape(aoi.getInfo())], crs="EPSG:4326").to_crs(crs)
     transform, width, height = template_grid(outline.total_bounds, float(cfg["grid"]["size_m"]))
 
-    filled = img.select("lst_c").toFloat().clip(aoi).unmask(NODATA, False)
+    filled = img.select("lst_c").toFloat().unmask(NODATA, False)
     raw = ee.data.computePixels(
         {
             "expression": filled,
@@ -174,6 +175,9 @@ def export_template(img, aoi, cfg: dict[str, Any], path: str | Path) -> Path:
     with MemoryFile(raw) as memory, memory.open() as src:
         profile = src.profile
         data = src.read()
+    # Applied here because Earth Engine's clip also keeps some cells centred just outside
+    outside = geometry_mask(outline, (height, width), rasterio.Affine(*transform))
+    data[:, outside] = NODATA
     profile.update(driver="GTiff", nodata=NODATA, compress="deflate")
 
     with rasterio.open(path, "w", **profile) as dst:

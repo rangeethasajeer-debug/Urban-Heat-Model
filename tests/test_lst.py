@@ -6,8 +6,11 @@ run only when EE_PROJECT is set and Earth Engine initialises.
 
 import os
 
+import geopandas as gpd
 import pytest
 import rasterio
+from rasterio.features import geometry_mask
+from shapely.geometry import shape
 
 from ml1.lst import (
     NODATA,
@@ -138,6 +141,9 @@ def test_export_writes_the_aligned_template(ee, tmp_path):
         assert (ds.count, ds.dtypes[0], ds.nodata) == (1, "float32", NODATA)
         assert ds.descriptions == ("lst_c",)
         data = ds.read(1, masked=True)
+        outline = gpd.GeoSeries([shape(aoi.getInfo())], crs="EPSG:4326").to_crs(ds.crs)
+        inside = geometry_mask(outline, ds.shape, ds.transform, invert=True)
 
     assert data[data.shape[0] // 2, data.shape[1] // 2] == 25  # centre of the circle
     assert data.mask[0, 0]  # corner of the rectangle, outside the circle
+    assert (~data.mask == inside).all()  # values exactly where the cell centre is inside
