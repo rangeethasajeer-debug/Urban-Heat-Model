@@ -7,8 +7,17 @@ run only when EE_PROJECT is set and Earth Engine initialises.
 import os
 
 import pytest
+import rasterio
 
-from ml1.lst import QA_REJECT, mask_landsat, median_lst, to_celsius
+from ml1.lst import (
+    NODATA,
+    QA_REJECT,
+    export_template,
+    mask_landsat,
+    median_lst,
+    template_grid,
+    to_celsius,
+)
 
 CLEAR_LAND = 21824  # a typical QA_PIXEL value for a clear land pixel
 THERMAL_DN = 45000
@@ -21,7 +30,20 @@ def test_reject_value_combines_the_flag_bits():
     assert CLEAR_LAND & QA_REJECT == 0
 
 
-# ---------- Earth Engine (single pixel, short run) ----------
+def test_grid_matches_the_approved_kitchener_template():
+    bounds = (534022.2, 4799731.9, 550833.3, 4817735.0)
+    transform, width, height = template_grid(bounds, 30)
+    assert transform == [30, 0, 534015, 0, -30, 4817745]
+    assert (width, height) == (561, 601)
+
+
+def test_grid_does_not_grow_when_bounds_already_sit_on_edges():
+    transform, width, height = template_grid((15, 15, 75, 105), 30)
+    assert transform == [30, 0, 15, 0, -30, 105]
+    assert (width, height) == (2, 3)
+
+
+# ---------- Earth Engine (small area, short run) ----------
 
 
 @pytest.fixture(scope="module")
@@ -102,3 +124,20 @@ def test_median_with_no_valid_observation_is_empty(ee):
 def test_median_of_empty_collection_fails(ee):
     with pytest.raises(ee.EEException, match="lst_c"):
         _pixel(ee, median_lst(ee.ImageCollection([])))
+
+
+def test_export_writes_the_aligned_template(ee, tmp_path):
+    cfg = {"grid": {"crs": "EPSG:26917", "size_m": 30}}
+    aoi = ee.Geometry.Point([-80.4925, 43.4516]).buffer(300)
+    out = export_template(_temperature(ee, 25), aoi, cfg, tmp_path / "new" / "template.tif")
+
+    with rasterio.open(out) as ds:
+        assert ds.crs.to_epsg() == 26917
+        assert ds.res == (30, 30)
+        assert (ds.transform.c % 30, ds.transform.f % 30) == (15, 15)
+        assert (ds.count, ds.dtypes[0], ds.nodata) == (1, "float32", NODATA)
+        assert ds.descriptions == ("lst_c",)
+        data = ds.read(1, masked=True)
+
+    assert data[data.shape[0] // 2, data.shape[1] // 2] == 25  # centre of the circle
+    assert data.mask[0, 0]  # corner of the rectangle, outside the circle
