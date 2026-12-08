@@ -4,10 +4,10 @@
 
 study_area:
   name: City of Kitchener, Ontario
-  boundary_path: data/raw/kitchener_boundary.geojson   # downloaded from boundary_source (EPSG:4326)
+  boundary_path: data/raw/kitchener_boundary.geojson   # GeoJSON download (EPSG:4326)
   boundary_source: Kitchener GeoHub (open-kitchenergis.opendata.arcgis.com), Municipal Boundary layer
   boundary_field: LTIER
-  boundary_filter: CITY OF KITCHENER                      # the layer holds all 7 Region of Waterloo municipalities
+  boundary_filter: CITY OF KITCHENER                   # the file holds 19 municipalities in and around the Region
   buffer_m: 500
 
 dates:
@@ -19,7 +19,9 @@ imagery:
   landsat_collections:
     - LANDSAT/LC08/C02/T1_L2
     - LANDSAT/LC09/C02/T1_L2
+  landsat_bands: [ST_B10, QA_PIXEL]                  # thermal + cloud/shadow/water flags
   sentinel2_collection: COPERNICUS/S2_SR_HARMONIZED
+  sentinel2_bands: [B2, B3, B4, B8, B11, SCL]        # NDVI, NDBI, scene classification
   worldcover_collection: ESA/WorldCover/v200
 
 grid:
