@@ -1,0 +1,65 @@
+# ---- Data (kept in the shared drive, not in git) ----
+data/*
+!data/.gitkeep
+outputs/*
+!outputs/.gitkeep
+*.tif
+*.tiff
+*.geotiff
+*.nc
+*.zip
+*.parquet
+!fixtures/*.parquet
+*.shp
+*.shx
+*.dbf
+*.prj
+*.cpg
+*.gpkg
+*.geojson
+!fixtures/*.geojson
+
+# Run reports are small but tagged per run; keep the folder, not every run
+reports/*
+!reports/.gitkeep
+
+# ---- Secrets and local settings ----
+.env
+.env.*
+*.key
+*credentials*.json
+service-account*.json
+.config/earthengine/
+
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# Virtual environments
+.venv/
+venv/
+env/
+.conda/
+
+# Testing and coverage
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# ---- Jupyter ----
+.ipynb_checkpoints/
+
+# ---- Editors and OS ----
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+.DS_Store
