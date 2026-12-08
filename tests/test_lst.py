@@ -8,7 +8,7 @@ import os
 
 import pytest
 
-from ml1.lst import QA_REJECT, mask_landsat
+from ml1.lst import QA_REJECT, mask_landsat, to_celsius
 
 CLEAR_LAND = 21824  # a typical QA_PIXEL value for a clear land pixel
 THERMAL_DN = 45000
@@ -65,3 +65,19 @@ def test_bands_and_properties_are_kept(ee):
     out = mask_landsat(_scene(ee, CLEAR_LAND).set("SPACECRAFT_ID", "LANDSAT_9"))
     assert out.bandNames().getInfo() == ["ST_B10", "QA_PIXEL"]
     assert out.get("SPACECRAFT_ID").getInfo() == "LANDSAT_9"
+
+
+def test_known_value_converts_to_celsius(ee):
+    out = _pixel(ee, to_celsius(_scene(ee, CLEAR_LAND)))
+    assert list(out) == ["lst_c"]
+    assert out["lst_c"] == pytest.approx(29.6609, abs=1e-4)
+
+
+def test_conversion_keeps_masked_pixels_empty(ee):
+    cloudy = mask_landsat(_scene(ee, CLEAR_LAND | (1 << 3)))
+    assert _pixel(ee, to_celsius(cloudy))["lst_c"] is None
+
+
+def test_conversion_keeps_the_acquisition_date(ee):
+    scene = _scene(ee, CLEAR_LAND).set("system:time_start", 1_690_000_000_000)
+    assert to_celsius(scene).get("system:time_start").getInfo() == 1_690_000_000_000

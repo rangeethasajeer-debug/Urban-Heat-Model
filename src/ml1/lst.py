@@ -2,6 +2,7 @@
 
 Contracts (ML-1 notebook plan):
     mask_landsat(img) -> ee.Image with unusable pixels masked
+    to_celsius(img)   -> ee.Image band lst_c (°C)
 """
 
 from __future__ import annotations
@@ -18,6 +19,11 @@ QA_MASK_BITS = {
 # One number with all of those bits set, to test them in a single operation
 QA_REJECT = sum(1 << bit for bit in QA_MASK_BITS.values())
 
+# ST_B10 stored value -> kelvin, from the Landsat Collection 2 Level-2 product metadata
+ST_SCALE = 0.00341802
+ST_OFFSET = 149.0
+KELVIN_AT_0C = 273.15
+
 
 def mask_landsat(img):
     """Mask fill, cloud, dilated cloud, cloud shadow and water pixels.
@@ -33,3 +39,28 @@ def mask_landsat(img):
     """
     clear = img.select("QA_PIXEL").bitwiseAnd(QA_REJECT).eq(0)
     return img.updateMask(clear)
+
+
+def to_celsius(img):
+    """Convert the ``ST_B10`` surface temperature band to degrees Celsius.
+
+    ``lst_c = ST_B10 * 0.00341802 + 149.0 - 273.15``. Masked pixels stay masked.
+
+    Args:
+        img: ``ee.Image`` with the unscaled ``ST_B10`` band, normally already
+            passed through ``mask_landsat``.
+
+    Returns:
+        ``ee.Image`` with the single floating-point band ``lst_c`` and the
+        input image's properties.
+    """
+    import ee
+
+    lst = (
+        img.select("ST_B10")
+        .multiply(ST_SCALE)
+        .add(ST_OFFSET - KELVIN_AT_0C)
+        .rename("lst_c")
+    )
+    # Band maths drops properties such as the acquisition date; copy them back
+    return ee.Image(lst.copyProperties(img, img.propertyNames()))
