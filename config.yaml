@@ -1,0 +1,47 @@
+# ML-1 Core Heat Model: all settings live here (T-30, UHM-74).
+# No paths, dates or project IDs are hard-coded anywhere else.
+# Study area signed off Dec 7, 2026 (comment on UHM-6).
+
+study_area:
+  name: City of Kitchener, Ontario
+  boundary_path: data/raw/kitchener_boundary.geojson   # downloaded from boundary_source (EPSG:4326)
+  boundary_source: Kitchener GeoHub (open-kitchenergis.opendata.arcgis.com), Municipal Boundary layer
+  boundary_field: LTIER
+  boundary_filter: CITY OF KITCHENER                      # the layer holds all 7 Region of Waterloo municipalities
+  buffer_m: 500
+
+dates:
+  years: [2022, 2023, 2024, 2025]
+  months: [6, 7, 8]          # June to August
+
+imagery:
+  cloud_cover_max: 20        # percent; PROPOSED, team to confirm
+  landsat_collections:
+    - LANDSAT/LC08/C02/T1_L2
+    - LANDSAT/LC09/C02/T1_L2
+  sentinel2_collection: COPERNICUS/S2_SR_HARMONIZED
+  worldcover_collection: ESA/WorldCover/v200
+
+grid:
+  size_m: 30
+  crs: EPSG:26917            # NAD83 / UTM zone 17N, all modelling layers
+  export_crs: EPSG:4326      # block outputs for the app (T-06)
+  template_path: data/template_30m.tif
+
+model:
+  random_seed: 42
+  block_size_m: 1000         # spatial CV blocks
+  n_folds: 5
+
+earth_engine:
+  project_env_var: EE_PROJECT   # each member sets their own Cloud project ID
+
+paths:
+  raw_dir: data/raw
+  snapshot_dir: data
+  sample_table: fixtures/sample_cells.parquet
+  outputs_dir: outputs
+  reports_dir: reports
+
+snapshot:
+  tag: null                  # set when the snapshot is frozen (Wed Dec 9, 12:00)
