@@ -28,9 +28,11 @@ urban-heat-model/
     lst.py  s2_indices.py                        # LST target, template grid, Sentinel-2 indices
     landcover.py  terrain.py  canopy.py
     buildings.py  stack.py                       # other features, snapshot table
-    cv.py  models.py                             # spatial CV, baseline, Random Forest
+    cv.py  models.py  sample.py                  # spatial CV, baseline, RF/XGBoost, synthetic sample
     evaluate.py  plots.py  aggregate.py
     export.py                                    # importance, residuals, block export
+  notebooks/ml1_sections_7_9_modelling.ipynb   # modelling sections 7-9 (Member 4)
+  pytest.ini                      # pythonpath = src, testpaths = tests
   tests/                          # pytest checks for every module
   fixtures/sample_cells.parquet   # fake 2,000-cell table in the final schema
   reports/                        # run_<tag>.json per run
@@ -101,6 +103,31 @@ Every setting comes from `config.yaml`; no paths, dates or project IDs are hard-
 - **Review pairs:** 2 → 4, 3 → 5, 4 → 2, 5 → 3; Member 1 reviews changes to config, contracts or the template grid
 - **Notebook:** only Member 1 edits the `.ipynb`; outputs are stripped before commit
 - **Done:** function matches its contract, docstring written, tests pass, reviewed, merged, then the Jira subtask moves to Done
+
+## Modelling (Member 4)
+
+Files: `src/ml1/cv.py`, `src/ml1/models.py`, `src/ml1/sample.py` (synthetic placeholder), `tests/test_modelling.py`,
+`notebooks/ml1_sections_7_9_modelling.ipynb` (drop-in sections 7-9). Jira: T-04 (UHM-48), T-05 (UHM-49).
+
+### Use
+```python
+from ml1 import cv, models
+df = cv.assign_folds(df, block_m=1000, n_folds=5, seed=42)         # adds block_id, fold
+base = models.cross_validate(df, "baseline")                        # NDVI-only linear
+rf   = models.cross_validate(df, "rf",  param_grid=models.RF_GRID)  # tuned inside each training split
+xgb  = models.cross_validate(df, "xgb", param_grid=models.XGB_GRID)
+models.compare({"baseline": base, "rf": rf, "xgb": xgb})
+```
+`cross_validate(..., return_oof=True)` also returns out-of-fold predictions (for Zeynep's residuals).
+`models.metrics_report(results)` gives the JSON structure proposed for `reports/run_<tag>.json`.
+
+### Needs from others
+- Rangeetha: real `data/snapshot_<tag>.parquet` (Wed Dec 9, noon) and the `load_config` key names for block size, folds and seed
+  (`cv.settings` accepts `block_size_m`/`block_m`, `folds`/`n_folds`, `seed`, else defaults 1000 m, 5, 42).
+- Zeynep: confirm the metrics format and that she can use the out-of-fold predictions.
+- Until the snapshot arrives, all numbers come from synthetic data and are not results.
+
+Run tests: `python -m pytest -q` (needs pandas, scikit-learn, xgboost, pyarrow).
 
 ## Outputs
 

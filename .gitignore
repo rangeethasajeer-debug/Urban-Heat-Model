@@ -63,3 +63,10 @@ htmlcov/
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# ---- Extras from the modelling repo ----
+.vm/
+.neon
+*.odt
+*.pem
+node_modules/
