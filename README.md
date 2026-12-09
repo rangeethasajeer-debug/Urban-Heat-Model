@@ -101,7 +101,7 @@ Every setting comes from `config.yaml`; no paths, dates or project IDs are hard-
 - **Commits:** start with the Jira key, e.g. `UHM-46 add mask_landsat`
 - **Pull requests:** one module or function per PR, linked to its Jira subtask; one teammate approves before merge
 - **Review pairs:** 2 → 4, 3 → 5, 4 → 2, 5 → 3; Member 1 reviews changes to config, contracts or the template grid
-- **Notebook:** only Member 1 edits the `.ipynb`; outputs are stripped before commit
+- **Notebook:** any member can edit the `.ipynb`; outputs are stripped before commit. Keep each PR to the cells of one part and say which cells changed
 - **Done:** function matches its contract, docstring written, tests pass, reviewed, merged, then the Jira subtask moves to Done
 
 ## Modelling (Member 4)
