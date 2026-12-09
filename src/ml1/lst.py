@@ -5,6 +5,10 @@ Contracts (ML-1 notebook plan):
     to_celsius(img)   -> ee.Image band lst_c (°C)
     median_lst(col)   -> ee.Image band lst_c, per-pixel median
     export_template(img, aoi, cfg, path) -> template_30m.tif on disk
+
+Also provided:
+    study_outline(aoi, cfg)          -> study-area outline in the grid CRS
+    masked_share(template, outline)  -> share of study-area cells without LST
 """
 
 from __future__ import annotations
@@ -12,6 +16,8 @@ from __future__ import annotations
 import math
 from pathlib import Path
 from typing import Any
+
+import numpy as np
 
 # QA_PIXEL bits that make a pixel unusable (Landsat Collection 2)
 QA_MASK_BITS = {
@@ -120,6 +126,26 @@ def template_grid(
     return [size_m, 0.0, left, 0.0, -size_m, top], width, height
 
 
+def study_outline(aoi, cfg: dict[str, Any]):
+    """Study-area outline in the grid CRS, as ``export_template`` uses it.
+
+    ``aoi`` comes from ``aoi.to_ee``, which simplifies the boundary by up to
+    10 m. Counting cells against this outline, not the original boundary, gives
+    the same study-area cells as the template.
+
+    Args:
+        aoi: ``ee.Geometry`` from ``aoi.to_ee``.
+        cfg: Settings from ``load_config``.
+
+    Returns:
+        ``geopandas.GeoSeries`` with one geometry in ``grid.crs``.
+    """
+    import geopandas as gpd
+    from shapely.geometry import shape
+
+    return gpd.GeoSeries([shape(aoi.getInfo())], crs="EPSG:4326").to_crs(cfg["grid"]["crs"])
+
+
 def export_template(img, aoi, cfg: dict[str, Any], path: str | Path) -> Path:
     """Download the LST image as the team's template GeoTIFF.
 
@@ -140,14 +166,12 @@ def export_template(img, aoi, cfg: dict[str, Any], path: str | Path) -> Path:
         Path of the written GeoTIFF.
     """
     import ee
-    import geopandas as gpd
     import rasterio
     from rasterio.features import geometry_mask
     from rasterio.io import MemoryFile
-    from shapely.geometry import shape
 
     crs = cfg["grid"]["crs"]
-    outline = gpd.GeoSeries([shape(aoi.getInfo())], crs="EPSG:4326").to_crs(crs)
+    outline = study_outline(aoi, cfg)
     transform, width, height = template_grid(outline.total_bounds, float(cfg["grid"]["size_m"]))
 
     filled = img.select("lst_c").toFloat().unmask(NODATA, False)
@@ -184,3 +208,48 @@ def export_template(img, aoi, cfg: dict[str, Any], path: str | Path) -> Path:
         dst.write(data)
         dst.set_band_description(1, "lst_c")
     return path
+
+
+def masked_share(template: str | Path, outline) -> dict[str, float | int]:
+    """Share of study-area cells that have no land surface temperature.
+
+    The template holds ``NODATA`` both outside the study area and where no
+    clear observation exists, so the outline is needed to tell them apart. A
+    cell is in the study area when its centre is inside ``outline``, the same
+    rule ``export_template`` uses.
+
+    Args:
+        template: Path of ``template_30m.tif``.
+        outline: ``GeoSeries`` or ``GeoDataFrame`` of the study area, for
+            example from ``study_outline``. It is reprojected to the template's
+            CRS if it uses another one.
+
+    Returns:
+        Dict with ``study_cells`` (cells inside the outline), ``masked_cells``
+        (of those, cells holding ``NODATA``) and ``masked_pct`` (percent).
+
+    Raises:
+        FileNotFoundError: The template does not exist.
+        ValueError: No cell centre falls inside the outline.
+    """
+    import rasterio
+    from rasterio.features import geometry_mask
+
+    template = Path(template)
+    if not template.exists():
+        raise FileNotFoundError(f"Template not found: {template}")
+    with rasterio.open(template) as src:
+        data = src.read(1, masked=True)
+        inside = geometry_mask(
+            outline.to_crs(src.crs).geometry, src.shape, src.transform, invert=True
+        )
+
+    study_cells = int(inside.sum())
+    if study_cells == 0:
+        raise ValueError("The outline contains no cell centre of the template")
+    masked_cells = int(np.ma.getmaskarray(data)[inside].sum())
+    return {
+        "study_cells": study_cells,
+        "masked_cells": masked_cells,
+        "masked_pct": 100 * masked_cells / study_cells,
+    }
