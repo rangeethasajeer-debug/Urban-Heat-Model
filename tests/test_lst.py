@@ -7,16 +7,18 @@ run only when EE_PROJECT is set and Earth Engine initialises.
 import os
 
 import geopandas as gpd
+import numpy as np
 import pytest
 import rasterio
 from rasterio.features import geometry_mask
-from shapely.geometry import shape
+from shapely.geometry import box, shape
 
 from ml1.lst import (
     NODATA,
     QA_REJECT,
     export_template,
     mask_landsat,
+    masked_share,
     median_lst,
     template_grid,
     to_celsius,
@@ -44,6 +46,62 @@ def test_grid_does_not_grow_when_bounds_already_sit_on_edges():
     transform, width, height = template_grid((15, 15, 75, 105), 30)
     assert transform == [30, 0, 15, 0, -30, 105]
     assert (width, height) == (2, 3)
+
+
+# 4 x 4 cells of 30 m; the outline below covers the two left columns (8 cells)
+ORIGIN_X, ORIGIN_Y = 540000.0, 4811100.0
+
+
+def _template(tmp_path, data):
+    path = tmp_path / "template_30m.tif"
+    with rasterio.open(
+        path, "w", driver="GTiff", width=4, height=4, count=1, dtype="float32",
+        crs="EPSG:26917", transform=rasterio.Affine(30, 0, ORIGIN_X, 0, -30, ORIGIN_Y), nodata=NODATA,
+    ) as dst:
+        dst.write(data.astype("float32")[np.newaxis])
+    return path
+
+
+def _left_columns():
+    return gpd.GeoSeries([box(ORIGIN_X, ORIGIN_Y - 120, ORIGIN_X + 60, ORIGIN_Y)], crs="EPSG:26917")
+
+
+def test_masked_share_counts_only_cells_inside_the_outline(tmp_path):
+    data = np.full((4, 4), 30.0)
+    data[0, 0] = data[3, 1] = NODATA  # two masked cells inside the outline
+    data[0, 3] = data[2, 2] = NODATA  # outside the outline: must not count
+    out = masked_share(_template(tmp_path, data), _left_columns())
+    assert out == {"study_cells": 8, "masked_cells": 2, "masked_pct": 25.0}
+
+
+def test_masked_share_is_zero_when_every_study_cell_has_a_value(tmp_path):
+    data = np.full((4, 4), 30.0)
+    data[:, 2:] = NODATA  # outside only
+    assert masked_share(_template(tmp_path, data), _left_columns())["masked_pct"] == 0.0
+
+
+def test_masked_share_reprojects_an_outline_in_another_crs(tmp_path):
+    data = np.full((4, 4), 30.0)
+    data[1, 1] = NODATA
+    out = masked_share(_template(tmp_path, data), _left_columns().to_crs("EPSG:4326"))
+    assert (out["study_cells"], out["masked_cells"]) == (8, 1)
+
+
+def test_masked_share_accepts_a_geodataframe(tmp_path):
+    data = np.full((4, 4), 30.0)
+    frame = gpd.GeoDataFrame(geometry=_left_columns())
+    assert masked_share(_template(tmp_path, data), frame)["study_cells"] == 8
+
+
+def test_masked_share_rejects_an_outline_that_misses_the_grid(tmp_path):
+    far = gpd.GeoSeries([box(0, 0, 100, 100)], crs="EPSG:26917")
+    with pytest.raises(ValueError, match="no cell"):
+        masked_share(_template(tmp_path, np.full((4, 4), 30.0)), far)
+
+
+def test_masked_share_missing_template_raises(tmp_path):
+    with pytest.raises(FileNotFoundError):
+        masked_share(tmp_path / "nope.tif", _left_columns())
 
 
 # ---------- Earth Engine (small area, short run) ----------
