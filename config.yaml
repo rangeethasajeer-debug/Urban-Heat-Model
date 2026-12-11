@@ -46,4 +46,4 @@ paths:
   reports_dir: reports
 
 snapshot:
-  tag: null                  # set when the snapshot is frozen (Wed Dec 9, 12:00)
+ tag: "20261210-v1"                 # set when the snapshot is frozen 
