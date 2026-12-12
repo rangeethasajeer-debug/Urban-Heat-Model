@@ -52,24 +52,25 @@ def _pipeline(estimator, features: list[str]) -> Pipeline:
     return Pipeline([("prep", pre), ("model", estimator)])
 
 
-def make_model(name: str, features: list[str], seed: int = DEFAULTS["seed"], params: dict | None = None) -> Pipeline:
+def make_model(name: str, features: list[str], seed: int = DEFAULTS["seed"], params: dict | None = None,
+               n_jobs: int = -1) -> Pipeline:
     """Unfitted pipeline for 'baseline', 'rf' or 'xgb'. params are estimator keyword arguments."""
     params = params or {}
     if name == "baseline":
         est = LinearRegression(**params)
     elif name == "rf":
-        est = RandomForestRegressor(random_state=seed, n_jobs=-1, **{"n_estimators": 300, **params})
+        est = RandomForestRegressor(random_state=seed, n_jobs=n_jobs, **{"n_estimators": 300, **params})
     elif name == "xgb":
         from xgboost import XGBRegressor
-        est = XGBRegressor(random_state=seed, n_jobs=-1, **{"n_estimators": 300, "max_depth": 4, "learning_rate": 0.08, **params})
+        est = XGBRegressor(random_state=seed, n_jobs=n_jobs, **{"n_estimators": 300, "max_depth": 4, "learning_rate": 0.08, **params})
     else:
         raise ValueError(f"unknown model '{name}' (use baseline, rf or xgb)")
     return _pipeline(est, features)
 
 
-def _fit(name, df, features, target, seed, params):
+def _fit(name, df, features, target, seed, params, n_jobs=-1):
     d = clean(df, features, target)
-    return make_model(name, features, seed, params).fit(d[features], d[target])
+    return make_model(name, features, seed, params, n_jobs=n_jobs).fit(d[features], d[target])
 
 
 # ------------------------------------------------------------------ contract functions
@@ -97,7 +98,7 @@ def metrics(y_true, y_pred) -> dict:
 def cross_validate(df: pd.DataFrame, model: str, features: list[str] | None = None, target: str = TARGET,
                    param_grid: dict | None = None, params: dict | None = None, inner_folds: int = 3,
                    block_m: float = DEFAULTS["block_m"], n_folds: int = DEFAULTS["n_folds"],
-                   seed: int = DEFAULTS["seed"], return_oof: bool = False):
+                   seed: int = DEFAULTS["seed"], return_oof: bool = False, n_jobs: int = -1):
     """Spatial-block cross-validation.
 
     df         feature table; if it has no `fold` column, folds are assigned with assign_folds()
@@ -120,7 +121,7 @@ def cross_validate(df: pd.DataFrame, model: str, features: list[str] | None = No
         test = data[data["fold"] == k]
         train = data[data["fold"] != k]
         best = None
-        est = make_model(model, features, seed, params)
+        est = make_model(model, features, seed, params, n_jobs=n_jobs)
         if param_grid:                                           # tuning uses ONLY the training split
             n_groups = train["block_id"].nunique()
             search = GridSearchCV(est, param_grid, cv=GroupKFold(n_splits=min(inner_folds, n_groups)),
