@@ -70,6 +70,8 @@ desktop.ini
 *.odt
 *.pem
 node_modules/
+
+# ---- UHM-77 run artifacts ----
 runs/
 evidence/
 .pytest_tmp/
