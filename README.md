@@ -34,6 +34,7 @@ urban-heat-model/
   notebooks/ml1_sections_7_9_modelling.ipynb   # modelling sections 7-9 (Member 4)
   pytest.ini                      # pythonpath = src, testpaths = tests
   tests/                          # pytest checks for every module
+  scripts/                        # sample fixture, modelling run and run comparison scripts
   fixtures/sample_cells.parquet   # fake 2,000-cell table in the final schema
   reports/                        # run_<tag>.json per run
   DATA_DICTIONARY.md              # source, date, resolution, CRS, licence for every input
