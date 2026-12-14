@@ -21,7 +21,8 @@ This repo holds **ML-1, the core heat model** (Jira [UHM-6](https://rangeethasaj
 ```
 urban-heat-model/
   config.yaml                     # all settings: study area, years, cloud %, grid, CRS, seed, folds
-  requirements.txt
+  requirements.txt                # direct dependencies
+  requirements.lock.txt           # exact versions used for runs
   ml1_core_heat_model.ipynb       # calls the modules and shows results
   src/ml1/
     config.py  aoi.py  gee_collections.py        # setup, study area, acquisition
@@ -52,7 +53,7 @@ cd urban-heat-model
 
 python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
+pip install -r requirements.lock.txt   # exact versions, for reproducible runs
 
 nbstripout --install               # strips notebook outputs on commit
 earthengine authenticate

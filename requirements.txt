@@ -1,6 +1,5 @@
 # Urban Heat Model (ML-1): 
-# Once everyone's environment works, run `pip freeze > requirements.lock.txt`
-# and commit it so reruns use identical versions (US-05 reproducibility).
+# Direct dependencies. Exact versions for reproducible runs are in requirements.lock.txt.
 
 # Earth Engine
 earthengine-api>=0.1.390
