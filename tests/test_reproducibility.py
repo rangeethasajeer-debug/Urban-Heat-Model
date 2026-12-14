@@ -168,8 +168,7 @@ def test_cli_exit_codes_and_evidence_files(tmp_path):
 def _run_pipeline(out_dir: Path, config: Path = ROOT / "config.yaml") -> None:
     """One clean run = one fresh Python process (nothing shared between runs)."""
     subprocess.run([sys.executable, str(ROOT / "scripts" / "run_ml1_modelling.py"), "--out-dir", str(out_dir),
-                    "--config", str(config), "--fixture", "--fast", "--models", "baseline,rf",
-                    "--n-jobs", "1"],
+                    "--config", str(config), "--fixture", "--fast", "--models", "baseline,rf"],
                    cwd=ROOT, check=True, capture_output=True, text=True, timeout=600)
 
 

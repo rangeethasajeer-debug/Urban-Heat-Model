@@ -17,10 +17,16 @@ Goal: two clean runs with the same code, image, inputs and configuration give id
 - `created_utc` is the only report field skipped by default. Every skipped field and any tolerance is written to the evidence and flagged as needing team approval.
 - `*.geojson` block exports are matched by `block_id` (properties and geometry). Artifacts present in only one run are a failure.
 
+## What keeps runs identical
+
+- The seed in `config.yaml` fixes the folds and the Random Forest.
+- Models are fitted on all cores but predict on one (tuning scores included). With several cores the trees' outputs are added in a varying order, which changed the last digits (about 1e-14) between two identical runs.
+- Baseline and Random Forest are scored on the same cells (target and all features present), so their metrics compare directly.
+
 ## Run it
 
 ```bash
-pip install -r requirements.txt
+pip install -r requirements.lock.txt
 python -m pytest tests/test_reproducibility.py -q          # about 10 s, uses fixtures/sample_cells.parquet
 ```
 
@@ -49,6 +55,7 @@ Attach `evidence/T-33_comparison.md` and `.json` to the PR and the Jira card.
 
 ## Options
 
+- `--n-jobs` sets the cores used for fitting (default all); it does not change the results.
 - `--models baseline,rf,xgb` and `--fast` (small models, no tuning) on the run script. A tuned `baseline,rf` run took about 3 min 20 s on the 2,000-row fixture on one CPU; expect much longer on the real snapshot.
 - `--rtol/--atol`, `--volatile-key KEY`, `--exclude GLOB` on the compare script. Use them only with team approval.
 - Keep `runs/` out of git (add it to `.gitignore`).

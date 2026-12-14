@@ -89,3 +89,26 @@ def test_metrics_report_is_json_ready(sample):
     rep = models.metrics_report({"baseline": models.cross_validate(sample, "baseline")})
     assert json.loads(json.dumps(rep))["baseline"]["overall"]["n"] == sample["lst_c"].notna().sum()
     assert len(rep["baseline"]["folds"]) == 5
+
+
+@pytest.mark.parametrize("tuning", [None, {"model__max_depth": [4, None]}])
+def test_default_settings_give_equal_predictions(sample, tuning):
+    runs = [models.cross_validate(sample, "rf", param_grid=tuning, params={"n_estimators": 50}, return_oof=True)
+            for _ in range(2)]
+    pd.testing.assert_series_equal(runs[0][1], runs[1][1], check_exact=True)
+    pd.testing.assert_frame_equal(runs[0][0], runs[1][0], check_exact=True)
+
+
+def test_fitted_models_predict_with_one_core(sample):
+    for fit in (models.fit_baseline, models.fit_rf, models.fit_xgb):
+        assert fit(sample).get_params()["model__n_jobs"] == 1
+
+
+def test_baseline_and_forest_are_scored_on_the_same_cells(sample):
+    d = sample.copy()
+    d.loc[d.index[:300], "canopy_pct"] = np.nan            # a feature the NDVI baseline does not use
+    base, base_oof = models.cross_validate(d, "baseline", return_oof=True)
+    rf, rf_oof = models.cross_validate(d, "rf", params={"n_estimators": 20}, return_oof=True)
+    assert base["n_test"].tolist() == rf["n_test"].tolist()
+    assert base_oof.notna().equals(rf_oof.notna())
+    assert base_oof.iloc[:300].isna().all()

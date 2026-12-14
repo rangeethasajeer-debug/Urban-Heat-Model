@@ -120,7 +120,7 @@ rf   = models.cross_validate(df, "rf",  param_grid=models.RF_GRID)  # tuned insi
 xgb  = models.cross_validate(df, "xgb", param_grid=models.XGB_GRID)
 models.compare({"baseline": base, "rf": rf, "xgb": xgb})
 ```
-`cross_validate(..., return_oof=True)` also returns out-of-fold predictions (for Zeynep's residuals).
+All models are scored on the same cells (target and every feature present). `cross_validate(..., return_oof=True)` also returns out-of-fold predictions (for Zeynep's residuals).
 `models.metrics_report(results)` gives the JSON structure proposed for `reports/run_<tag>.json`.
 
 ### Needs from others
