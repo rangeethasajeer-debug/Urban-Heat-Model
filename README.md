@@ -79,6 +79,7 @@ Not in git; download them from the team's shared drive. Exact drive locations ar
 |---|---|
 | `snapshot_<tag>.parquet` and `snapshot_<tag>.json` | `data/` |
 | `kitchener_boundary.geojson` | `data/raw/` |
+| `scenes_landsat.csv`, `scenes_sentinel2.csv` (scene counts in notebook section 3) | `reports/` |
 | Dissemination areas: `lda_000b21a_e.shp`, `.shx`, `.dbf`, `.prj` (Statistics Canada) | `data/raw/dissemination_areas/` |
 
 **To rebuild the layers from the sources** (`snapshot.tag` empty), also:
