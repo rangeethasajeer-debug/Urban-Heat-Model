@@ -258,7 +258,6 @@ Other files of a run:
 | HRDEM DTM | `data/raw/hrdem_dtm.tif` | `General/data/raw/hrdem_dtm.tif` |
 | Dissemination areas | `data/raw/dissemination_areas/lda_000b21a_e.*` | Pending (owner: Member 2) |
 | Processed WorldCover | `data/worldcover_30m.tif` | `General/data/worldcover_30m.tif` |
-| Spatial folds | `data/folds.csv` | `General/data/folds.csv` |
 | Synthetic sample | `fixtures/sample_cells.parquet` | Git repository fixture (synthetic only) |
 | Feature snapshot | `data/snapshot_20261210-v1.parquet` | `General/data/snapshot_20261210-v1.parquet` |
 | Snapshot manifest | `data/snapshot_20261210-v1.json` | `General/data/snapshot_20261210-v1.json` |

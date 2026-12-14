@@ -166,6 +166,8 @@ The Random Forest meets the proposed target (RMSE of 2.0 °C or less). The stron
 Files: `src/ml1/cv.py`, `src/ml1/models.py`, `src/ml1/sample.py` (synthetic placeholder), `tests/test_modelling.py`,
 `notebooks/ml1_sections_7_9_modelling.ipynb` (drop-in sections 7-9). Jira: T-04 (UHM-48), T-05 (UHM-49).
 
+That notebook runs on the synthetic sample table, so the numbers and files it produces are not results. Official results come from the main notebook or `scripts/run_ml1_modelling.py`.
+
 ### Use
 ```python
 from ml1 import cv, models
