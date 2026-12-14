@@ -114,6 +114,8 @@ python scripts/run_ml1_modelling.py --out-dir runs/a            # frozen snapsho
 python scripts/run_ml1_modelling.py --out-dir runs/s --fixture --fast   # sample table, smoke test only
 ```
 
+`ml1_core_heat_model.ipynb` is the official notebook: with a frozen snapshot it needs no Earth Engine, and *Restart and run all* repeats the run and shows the results. The notebooks in `notebooks/` are members' working notebooks.
+
 The run folder gets the run report (`reports/run_<tag>.json`), out-of-fold and full-grid predictions, residual and prediction maps, feature importance and the block files (`outputs/`). The notebook uses the same code (`ml1.pipeline.run_pipeline`).
 
 A snapshot run needs `data/snapshot_<tag>.parquet` and `.json` and the dissemination area Shapefile named under `blocks` in `config.yaml` (Statistics Canada boundary file `lda_000b21a_e`, with its `.shx`, `.dbf` and `.prj`). Blocks with no predicted cell are dropped; `coverage_pct` and `partial` mark blocks only partly covered. Sample runs use 1 km squares.
