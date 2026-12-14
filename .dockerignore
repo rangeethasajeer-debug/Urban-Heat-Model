@@ -1,0 +1,13 @@
+# Send only what the Dockerfile copies. Everything else stays out of the build,
+# including data, run outputs, credentials (.env) and local notes.
+*
+
+!requirements.lock.txt
+!config.yaml
+!src/
+!scripts/
+!fixtures/
+
+**/__pycache__
+**/*.py[cod]
+**/.DS_Store
