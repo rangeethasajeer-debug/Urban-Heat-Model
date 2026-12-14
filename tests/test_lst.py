@@ -205,3 +205,19 @@ def test_export_writes_the_aligned_template(ee, tmp_path):
     assert data[data.shape[0] // 2, data.shape[1] // 2] == 25  # centre of the circle
     assert data.mask[0, 0]  # corner of the rectangle, outside the circle
     assert (~data.mask == inside).all()  # values exactly where the cell centre is inside
+
+
+def test_lst_gaps_splits_outline_cells_from_masked_cells():
+    import geopandas as gpd
+    import pandas as pd
+    from shapely.geometry import box
+
+    from ml1.lst import lst_gaps
+
+    aoi_gdf = gpd.GeoDataFrame(geometry=[box(500000, 4800000, 501000, 4801000)], crs="EPSG:26917")
+    df = pd.DataFrame({"x": [500500.0, 500500.0, 502000.0], "y": [4800500.0] * 3,
+                       "lst_c": [30.0, float("nan"), float("nan")]})
+
+    gaps = lst_gaps(df, aoi_gdf, {"grid": {"crs": "EPSG:26917"}})
+
+    assert gaps == {"missing": 2, "outside_template_outline": 1, "no_clear_observation": 1}

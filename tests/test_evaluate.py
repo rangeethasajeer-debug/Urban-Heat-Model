@@ -2,7 +2,7 @@ import pandas as pd
 import pytest
 
 from sklearn.linear_model import LinearRegression
-from ml1.evaluate import importance, residuals
+from ml1.evaluate import driver_sentences, importance, residuals
 
 
 def test_importance():
@@ -37,3 +37,18 @@ def test_residuals():
     assert result["residual_c"].tolist() == pytest.approx(
         [3.0, -1.0, 0.0]
     )
+
+
+def test_driver_sentences():
+    df = pd.DataFrame({
+        "lst_c": [30.0, 30.0, 34.0, 34.0, 38.0, 38.0],
+        "impervious_pct": [0, 10, 40, 50, 90, 100],
+        "landcover": [10, 10, 30, 30, 50, 50]
+    })
+    table = pd.DataFrame({"feature": ["impervious_pct", "landcover"], "importance_mean": [0.6, 0.2]})
+
+    first, second = driver_sentences(df, table)
+
+    assert first.startswith("Impervious surface: cells at or below 10% averaged 30.0 °C")
+    assert "above 90% averaged 38.0 °C" in first
+    assert "Tree cover averaged 30.0 °C, Built-up 38.0 °C" in second

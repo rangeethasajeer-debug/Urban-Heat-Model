@@ -146,6 +146,39 @@ def study_outline(aoi, cfg: dict[str, Any]):
     return gpd.GeoSeries([shape(aoi.getInfo())], crs="EPSG:4326").to_crs(cfg["grid"]["crs"])
 
 
+def lst_gaps(df, aoi_gdf, cfg: dict[str, Any]) -> dict[str, int]:
+    """Why cells of the feature table have no land surface temperature.
+
+    The template was built with the simplified outline that ``aoi.to_ee`` sends
+    to Earth Engine, while the table uses the exact boundary. Cells between the
+    two never had a value. Needs no Earth Engine.
+
+    Args:
+        df: Feature table with x, y and lst_c.
+        aoi_gdf: Study area from ``aoi.study_area``.
+        cfg: Settings from ``load_config``.
+
+    Returns:
+        Dict with ``missing`` (cells without LST), ``outside_template_outline``
+        (of those, cells outside the simplified outline) and
+        ``no_clear_observation`` (the rest: cloud, shadow or water).
+    """
+    import geopandas as gpd
+    from shapely.geometry import shape
+
+    from .aoi import to_geojson
+
+    crs = cfg["grid"]["crs"]
+    outline = gpd.GeoSeries([shape(to_geojson(aoi_gdf))], crs="EPSG:4326").to_crs(crs).iloc[0]
+    missing = df[df["lst_c"].isna()]
+    inside = gpd.GeoSeries(gpd.points_from_xy(missing["x"], missing["y"]), crs=crs).within(outline)
+    return {
+        "missing": int(len(missing)),
+        "outside_template_outline": int((~inside).sum()),
+        "no_clear_observation": int(inside.sum()),
+    }
+
+
 def export_template(img, aoi, cfg: dict[str, Any], path: str | Path) -> Path:
     """Download the LST image as the team's template GeoTIFF.
 
