@@ -110,6 +110,12 @@ def test_non_volatile_field_difference_fails(tmp_path):
     assert not res["passed"] and status(res, "report_fields") == ["FAIL"]
 
 
+def test_importance_table_is_matched_by_feature_name(tmp_path):
+    table = pd.DataFrame({"feature": ["ndvi", "ndbi"], "importance_mean": [0.5, 0.1]})
+    flipped = table.iloc[::-1].reset_index(drop=True)
+    assert cr.compare_runs(make_run(tmp_path, "a", table=table), make_run(tmp_path, "b", table=flipped))["passed"]
+
+
 def test_tolerance_is_off_by_default_and_flagged_when_used(tmp_path):
     nudged = preds()
     nudged.loc[0, "pred_rf"] += 1e-9
@@ -183,9 +189,12 @@ def two_runs(tmp_path_factory):
 def test_two_clean_runs_on_fixture_are_identical(two_runs):
     res = cr.compare_runs(two_runs / "run_a", two_runs / "run_b")
     assert res["passed"], json.dumps(res["checks"], indent=2, default=str)
-    table = next(c for c in res["checks"] if c["name"].startswith("table"))
+    table = next(c for c in res["checks"] if c["name"] == "table [outputs/predictions_oof.parquet]")
     assert table["details"]["rows_a"] == 2000 and table["details"]["id_column"] == "cell_id"
     assert any(c["name"].startswith("held_out_metrics") and c["status"] == "PASS" for c in res["checks"])
+    compared = " ".join(c["name"] for c in res["checks"])
+    for name in ("predictions_grid.parquet", "feature_importance.csv", "lst_blocks.parquet", "lst_blocks.geojson"):
+        assert name in compared
 
 
 def test_negative_control_different_seed_is_detected(two_runs, tmp_path):

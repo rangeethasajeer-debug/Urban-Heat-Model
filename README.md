@@ -32,6 +32,7 @@ urban-heat-model/
     cv.py  models.py  sample.py                  # spatial CV, baseline, RF/XGBoost, synthetic sample
     evaluate.py  plots.py  aggregate.py
     export.py                                    # importance, residuals, block export
+    pipeline.py                                  # one run from the snapshot to the block files
   notebooks/ml1_sections_7_9_modelling.ipynb   # modelling sections 7-9 (Member 4)
   pytest.ini                      # pythonpath = src, testpaths = tests
   tests/                          # pytest checks for every module
@@ -105,6 +106,17 @@ Every setting comes from `config.yaml`; no paths, dates or project IDs are hard-
 - **Review pairs:** 2 → 4, 3 → 5, 4 → 2, 5 → 3; Member 1 reviews changes to config, contracts or the template grid
 - **Notebook:** any member can edit the `.ipynb`; outputs are stripped before commit. Keep each PR to the cells of one part and say which cells changed
 - **Done:** function matches its contract, docstring written, tests pass, reviewed, merged, then the Jira subtask moves to Done
+
+## Run the pipeline
+
+```bash
+python scripts/run_ml1_modelling.py --out-dir runs/a            # frozen snapshot
+python scripts/run_ml1_modelling.py --out-dir runs/s --fixture --fast   # sample table, smoke test only
+```
+
+The run folder gets the run report (`reports/run_<tag>.json`), out-of-fold and full-grid predictions, residual and prediction maps, feature importance and the block files (`outputs/`). The notebook uses the same code (`ml1.pipeline.run_pipeline`).
+
+A snapshot run needs `data/snapshot_<tag>.parquet` and `.json` and the dissemination area Shapefile named under `blocks` in `config.yaml` (Statistics Canada boundary file `lda_000b21a_e`, with its `.shx`, `.dbf` and `.prj`). Blocks with no predicted cell are dropped; `coverage_pct` and `partial` mark blocks only partly covered. Sample runs use 1 km squares.
 
 ## Modelling (Member 4)
 

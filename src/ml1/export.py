@@ -2,10 +2,13 @@
 from pathlib import Path
 
 
-def export_blocks(blocks, out_dir):
+def export_blocks(blocks, out_dir, run_tag=None):
     """
     Export aggregated temperature blocks as
     GeoParquet and GeoJSON using EPSG:4326.
+
+    run_tag, when given, is written on every block so the files can be traced
+    to the data they came from.
     """
 
     # Check the coordinate reference system
@@ -14,6 +17,8 @@ def export_blocks(blocks, out_dir):
 
     # Convert to the required coordinate system
     blocks = blocks.to_crs("EPSG:4326")
+    if run_tag is not None:
+        blocks["run_tag"] = run_tag
 
     # Create the output folder
     out_dir = Path(out_dir)

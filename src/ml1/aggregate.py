@@ -1,6 +1,85 @@
 
+from pathlib import Path
+
 import pandas as pd
 import geopandas as gpd
+from shapely.geometry import box
+
+from .cv import block_ids
+
+PARTIAL_BELOW_PCT = 90
+
+
+def study_blocks(cells, cfg, root, use_areas=True):
+    """
+    Blocks that cover the cells, in the grid CRS, as block_id and geometry.
+
+    Reads the polygons set in cfg["blocks"] (path and id_field), limited to the
+    bounding box of the cells. When no path is set, or use_areas is False,
+    builds squares of model.block_size_m instead.
+    """
+    crs = cfg["grid"]["crs"]
+    settings = cfg.get("blocks") or {}
+
+    if use_areas and settings.get("path"):
+        path = Path(root) / settings["path"]
+        if not path.exists():
+            raise FileNotFoundError(f"Block file not found: {path}")
+
+        half = cfg["grid"]["size_m"] / 2
+        extent = gpd.GeoSeries(
+            [box(cells["x"].min() - half, cells["y"].min() - half,
+                 cells["x"].max() + half, cells["y"].max() + half)],
+            crs=crs
+        )
+        areas = gpd.read_file(path, bbox=extent)
+
+        id_field = settings["id_field"]
+        if id_field not in areas.columns:
+            raise ValueError(f"Column '{id_field}' not in {path.name}; columns are: {list(areas.columns)}")
+
+        blocks = areas[[id_field, "geometry"]].rename(columns={id_field: "block_id"}).to_crs(crs)
+        blocks["block_id"] = blocks["block_id"].astype(str)
+    else:
+        size = cfg["model"]["block_size_m"]
+        ids = sorted(block_ids(cells, size).unique())
+        corners = [[int(part) * size for part in i.split("_")] for i in ids]
+        blocks = gpd.GeoDataFrame(
+            {"block_id": ids},
+            geometry=[box(x, y, x + size, y + size) for x, y in corners],
+            crs=crs
+        )
+
+    return blocks.sort_values("block_id").reset_index(drop=True)
+
+
+def summarise_blocks(preds, blocks, *, cell_size_m, crs):
+    """
+    Block temperatures for the blocks that hold predicted cells.
+
+    Blocks with no predicted cell are dropped. coverage_pct is the share of the
+    block area covered by predicted cells; partial marks blocks under
+    PARTIAL_BELOW_PCT, such as those crossing the edge of the study area.
+
+    Returns the block table and a short record of what was dropped and flagged.
+    """
+    result = to_blocks(preds, blocks, crs=crs)
+    empty = result["n_cells"] == 0
+    result = result[~empty].reset_index(drop=True)
+
+    area = result.to_crs(crs).area
+    result["coverage_pct"] = (100 * result["n_cells"] * cell_size_m ** 2 / area).clip(upper=100).round(1)
+    result["partial"] = result["coverage_pct"] < PARTIAL_BELOW_PCT
+
+    record = {
+        "rule": (f"Blocks with no predicted cell are dropped; partial marks blocks with "
+                 f"predicted cells on less than {PARTIAL_BELOW_PCT}% of their area."),
+        "blocks": int(len(result)),
+        "dropped_empty": int(empty.sum()),
+        "partial": int(result["partial"].sum()),
+        "cells_aggregated": int(result["n_cells"].sum()),
+    }
+    return result, record
 
 
 def to_blocks(preds, blocks_gdf, pred_col="lst_pred_c", *, crs):

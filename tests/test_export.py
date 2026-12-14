@@ -43,3 +43,16 @@ def test_export_blocks(tmp_path):
         assert result.iloc[0]["lst_max_c"] == pytest.approx(36.0)
         assert result.iloc[0]["lst_p90_c"] == pytest.approx(35.4)
         assert result.iloc[0]["n_cells"] == 4
+
+
+def test_export_writes_run_tag(tmp_path):
+    blocks = gpd.GeoDataFrame(
+        {"block_id": ["Block_1"], "n_cells": [1]},
+        geometry=[box(500000, 4800000, 500060, 4800060)],
+        crs="EPSG:26917"
+    )
+
+    paths = export_blocks(blocks, tmp_path, run_tag="t1")
+
+    assert gpd.read_parquet(paths["parquet"])["run_tag"].tolist() == ["t1"]
+    assert gpd.read_file(paths["geojson"])["run_tag"].tolist() == ["t1"]
