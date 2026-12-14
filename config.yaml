@@ -34,6 +34,9 @@ model:
   random_seed: 42
   block_size_m: 1000         # spatial CV blocks
   n_folds: 5
+  # Fixed Random Forest parameters, so runs do not tune again. Chosen on snapshot 20261210-v1 by tuning
+  # models.RF_GRID inside each spatial fold (min_samples_leaf 1 in three folds, 5 in two). Remove to tune.
+  rf_params: {n_estimators: 400, max_depth: 12, min_samples_leaf: 1, max_features: 0.5}
   target_rmse_c: 2.0       # proposed: Random Forest RMSE on held-out blocks, in °C
 
 blocks:                    # areas the predictions are summarised to; 1 km squares if no path
