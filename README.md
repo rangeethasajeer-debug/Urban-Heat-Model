@@ -201,6 +201,7 @@ Columns of each file are in `DATA_DICTIONARY.md` (section 5).
 - Input years differ: canopy 2019, WorldCover 2021, imagery 2022–2025, buildings as of December 2026, so buildings can be newer than the imagery
 - Impervious surface is the WorldCover built-up share, used as a proxy
 - Canopy and building data cover the city only, so cells in the 500 m buffer get no prediction
+- The tree canopy file has no data for the south of the city (41% of city cells), where canopy reads 0% instead of missing; see `DATA_DICTIONARY.md`, section 3.5
 - Feature importance shows associations, not the effect of changing one feature; the top drivers are correlated
 - 1.82 °C was also obtained with tuning inside each fold. The fixed parameters were picked using all folds, and each is at an end of its tested range
 - The 2.0 °C target is proposed, and was set after a preliminary result was known
