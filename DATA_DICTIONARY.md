@@ -8,7 +8,7 @@
 - Jira Task: UHM-75 (T-31)
 - User Story: US-05
 - Sprint: Sprint 1
-- Status: Final results recorded; source metadata completed from the files, Earth Engine and official pages. Open items are listed in section 9
+- Status: Final results recorded; source metadata completed from the files, Earth Engine and official pages. One known gap (HRDEM survey dates and product) and the team agreement are listed in section 9
 - Last updated: December 14, 2026
 
 This document describes the input datasets, variables, sources, spatial resolution, coordinate systems, licences and storage locations used in the ML-1 Urban Heat Model.
@@ -149,7 +149,7 @@ Record: https://www.arcgis.com/home/item.html?id=4ec13ed73f0445399e7aba79c8d9731
 
 - Dataset: HRDEM
 - Provider: Natural Resources Canada (NRCan)
-- Date: survey year of the supplied files is not recorded in them. Lidar projects that NRCan's catalogue lists over Kitchener are dated 2014 to 2025 (owner of the confirmation: Member 3, who downloaded the files)
+- Date: not recorded. The supplied files carry no survey date; lidar projects that NRCan's catalogue lists over Kitchener are dated 2014 to 2025
 - Resolution: Approximately 1 m (supplied DSM and DTM pixel size: 1.0 × 1.0001552329687136 m)
 - Source CRS: EPSG:3979 (verified in both supplied rasters)
 - Analysis CRS: EPSG:26917
@@ -162,7 +162,7 @@ Record: https://www.arcgis.com/home/item.html?id=4ec13ed73f0445399e7aba79c8d9731
 - Shared-drive files: `General/data/raw/hrdem_dsm.tif` and `General/data/raw/hrdem_dtm.tif`
 - Raster metadata: AREA_OR_POINT = Area
 
-Records (accessed 2026-12-14): https://open.canada.ca/data/en/dataset/957782bf-847c-4644-a757-e383c0057995 (HRDEM) and https://open.canada.ca/data/en/dataset/0fe65119-e96e-4a57-8bfe-9d9245fba06b (HRDEM Mosaic). Which of the two the files were cut from is still to be confirmed (owner: Member 3).
+Records (accessed 2026-12-14): https://open.canada.ca/data/en/dataset/957782bf-847c-4644-a757-e383c0057995 (HRDEM) and https://open.canada.ca/data/en/dataset/0fe65119-e96e-4a57-8bfe-9d9245fba06b (HRDEM Mosaic). Which of the two the files were cut from is not recorded (known gap; Member 3 downloaded the files). The model uses the processed layers and the snapshot, so results do not depend on this.
 
 ### 3.7 Building Footprints
 
@@ -195,7 +195,7 @@ Record: https://www.arcgis.com/home/item.html?id=df9500c5a9224d0bbee271e4baa4b85
 - Licence: Statistics Canada Open Licence
 - Required notice on derived products: Adapted from Statistics Canada, Dissemination Area Boundary Files (92-169-X), 2021 Census. This does not constitute an endorsement by Statistics Canada of this product.
 - Local path: `data/raw/dissemination_areas/lda_000b21a_e.shp` (with `.shx`, `.dbf`, `.prj`)
-- Shared-drive path: pending (owner: Member 2)
+- Shared-drive path: `General/data/raw/dissemination_areas/`
 
 Rule: only the areas around the study area are read. Areas with no predicted cell are dropped (181). `coverage_pct` is the share of an area covered by predicted cells, and `partial` marks areas under 90% (17). The final output has 337 areas holding 153,645 predicted cells.
 
@@ -256,19 +256,19 @@ Other files of a run:
 | Building footprints | `data/raw/Building_Outlines.gpkg` | `General/data/raw/Building_Outlines.gpkg` |
 | HRDEM DSM | `data/raw/hrdem_dsm.tif` | `General/data/raw/hrdem_dsm.tif` |
 | HRDEM DTM | `data/raw/hrdem_dtm.tif` | `General/data/raw/hrdem_dtm.tif` |
-| Dissemination areas | `data/raw/dissemination_areas/lda_000b21a_e.*` | Pending (owner: Member 2) |
+| Dissemination areas | `data/raw/dissemination_areas/lda_000b21a_e.*` | `General/data/raw/dissemination_areas/` |
 | Processed WorldCover | `data/worldcover_30m.tif` | `General/data/worldcover_30m.tif` |
 | Synthetic sample | `fixtures/sample_cells.parquet` | Git repository fixture (synthetic only) |
 | Feature snapshot | `data/snapshot_20261210-v1.parquet` | `General/data/snapshot_20261210-v1.parquet` |
 | Snapshot manifest | `data/snapshot_20261210-v1.json` | `General/data/snapshot_20261210-v1.json` |
 | Senay's six processed feature layers | `data/senay_features_30m.tif` | `General/data/senay_features_30m.tif` |
-| Final outputs (maps, predictions, importance, blocks) | `outputs/` from the notebook, or `<out-dir>/outputs/` from the script | `runs/final_a/outputs/`, uploaded 2026-12-14; folder link pending (owner: Member 2) |
+| Final outputs (maps, predictions, importance, blocks) | `outputs/` from the notebook, or `<out-dir>/outputs/` from the script | `runs/final_a/outputs/`, uploaded 2026-12-14 |
 | Final run report | `reports/run_20261210-v1.json` | `runs/final_a/reports/`, uploaded 2026-12-14 |
 | Two-run evidence and results summary | `evidence/` | `evidence/`, uploaded 2026-12-14 |
 
 Snapshot tag: `20261210-v1`.
 
-The relative SharePoint locations under `General/data` were confirmed from the visible folder listings. The exact SharePoint URL still needs confirmation (owner: Member 2). The T-01 handover also identifies the shared `ML-1` folder for the boundary and scene lists; the scene lists were not visible in the checked folders.
+The relative SharePoint locations under `General/data` were confirmed from the visible folder listings. The shared drive is the team's private SharePoint; its link is not kept in this repository. Ask a team member for access or for a file. The T-01 handover also identifies the shared `ML-1` folder for the boundary and scene lists; the scene lists were not visible in the checked folders.
 
 Raw data, snapshots and generated outputs are not committed to Git.
 
@@ -366,11 +366,11 @@ Two runs from the same commit are identical across the report, predictions, impo
 - [x] Confirm municipal boundary date, licence and citation.
 - [x] Confirm WorldCover source CRS and original source.
 - [x] Confirm tree canopy licence and citation.
-- [ ] Confirm HRDEM survey dates and which product the files were cut from. Reason: the files carry no date. Owner: Member 3.
+- [x] HRDEM survey dates and product: recorded as a known gap, because the files carry no date and the download page was not recorded.
 - [x] Confirm HRDEM licence and citation.
 - [x] Confirm building footprints date, licence and citation.
 - [x] Confirm dissemination area boundary file, source, date, CRS, licence and citation.
-- [ ] Add the SharePoint folder URL and the location of the dissemination area files. Reason: not visible from the project files. Owner: Member 2.
+- [x] Record the location of the dissemination area files. The SharePoint link is kept by the team, outside the repository.
 - [x] Confirm final model settings and `run_tag` in the final export.
 - [ ] Team agreement on the 2.0 °C target and the new `config.yaml` settings. Owner: whole team.
 - [x] Verify municipal boundary, canopy and building file CRS.
@@ -381,6 +381,6 @@ Two runs from the same commit are identical across the report, predictions, impo
 - [x] Record input filenames, sizes and SHA-256 hashes, and verify them.
 - [x] Record missing values and complete-case training counts.
 - [x] Record final results, block rule and rebuild check.
-- [ ] Review of this update (pull request). Owner: Member 2.
+- [x] Review of the source metadata update (pull request #31).
 
 Team references: UHM-45 (T-01 input handover), UHM-209 (frozen snapshot handover), UHM-74 (configuration), UHM-75 (data dictionary) and UHM-50 (block export).
