@@ -11,6 +11,11 @@ Target is `lst_c` (°C). Rows where the target or a feature is missing (for exam
 `landcover` (WorldCover class code) is a category, so it is one-hot encoded inside each pipeline; every other
 feature is numeric. Tuning (param_grid) runs INSIDE each outer training split, with spatial inner folds, so the
 test fold never influences hyperparameters.
+
+Models are fitted with n_jobs cores but always predict with one: several threads add up the trees' outputs in a
+varying order, which changes the last digits from run to run.
+
+cross_validate scores every model on the same cells (target and all FEATURES present), so their metrics compare.
 """
 from __future__ import annotations
 
@@ -68,9 +73,19 @@ def make_model(name: str, features: list[str], seed: int = DEFAULTS["seed"], par
     return _pipeline(est, features)
 
 
+def _single_core(est: Pipeline) -> Pipeline:
+    """Make a model predict with one core, so predictions are identical from run to run."""
+    return est.set_params(model__n_jobs=1)
+
+
+def _neg_rmse(est: Pipeline, x: pd.DataFrame, y: pd.Series) -> float:
+    """Tuning score (higher is better), computed with single-core predictions."""
+    return -metrics(y, _single_core(est).predict(x))["rmse"]
+
+
 def _fit(name, df, features, target, seed, params, n_jobs=-1):
     d = clean(df, features, target)
-    return make_model(name, features, seed, params, n_jobs=n_jobs).fit(d[features], d[target])
+    return _single_core(make_model(name, features, seed, params, n_jobs=n_jobs).fit(d[features], d[target]))
 
 
 # ------------------------------------------------------------------ contract functions
@@ -103,6 +118,8 @@ def cross_validate(df: pd.DataFrame, model: str, features: list[str] | None = No
 
     df         feature table; if it has no `fold` column, folds are assigned with assign_folds()
     model      'baseline', 'rf' or 'xgb'
+               Only cells with the target, `features` and every FEATURES column of df present are used, whatever
+               the model, so the baseline is scored on the same cells as the other models.
     param_grid optional grid (keys like 'model__max_depth'); tuned inside each outer training split
     Returns a metrics table: one row per fold (fold, n_train, n_test, rmse, mae, r2, best_params)
     plus an 'overall' row computed on all out-of-fold predictions pooled together.
@@ -110,7 +127,8 @@ def cross_validate(df: pd.DataFrame, model: str, features: list[str] | None = No
     """
     features = list(features or (BASELINE_FEATURES if model == "baseline" else FEATURES))
     data = df if "fold" in df.columns else assign_folds(df, block_m, n_folds, seed)
-    data = clean(data, features, target)
+    same_cells = [f for f in FEATURES if f in data.columns]
+    data = clean(data, list(dict.fromkeys(features + same_cells)), target)
     if "block_id" not in data.columns:
         from .cv import block_ids
         data = data.assign(block_id=block_ids(data, block_m))
@@ -125,12 +143,12 @@ def cross_validate(df: pd.DataFrame, model: str, features: list[str] | None = No
         if param_grid:                                           # tuning uses ONLY the training split
             n_groups = train["block_id"].nunique()
             search = GridSearchCV(est, param_grid, cv=GroupKFold(n_splits=min(inner_folds, n_groups)),
-                                  scoring="neg_root_mean_squared_error", n_jobs=1, refit=True)
+                                  scoring=_neg_rmse, n_jobs=1, refit=True)
             search.fit(train[features], train[target], groups=train["block_id"])
             est, best = search.best_estimator_, search.best_params_
         else:
             est.fit(train[features], train[target])
-        pred = est.predict(test[features])
+        pred = _single_core(est).predict(test[features])
         oof.loc[test.index] = pred
         rows.append({"fold": int(k), "n_train": len(train), "n_test": len(test),
                      **metrics(test[target], pred), "best_params": best})

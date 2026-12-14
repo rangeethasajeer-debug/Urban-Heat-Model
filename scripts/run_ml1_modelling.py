@@ -113,7 +113,7 @@ def main(argv: list[str] | None = None) -> int:
     "--n-jobs",
     type=int,
     default=-1,
-    help="Parallel jobs for the model; use 1 for reproducibility runs.",)
+    help="Cores used to fit the models (default all); predictions always use one, so runs stay identical.",)
     a = p.parse_args(argv)
     names = [m.strip() for m in a.models.split(",") if m.strip()]
     bad = [m for m in names if m not in GRIDS]
