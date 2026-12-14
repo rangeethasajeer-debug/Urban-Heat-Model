@@ -6,7 +6,7 @@ Goal: two clean runs with the same code, image, inputs and configuration give id
 
 | File | Purpose |
 |---|---|
-| `scripts/run_ml1_modelling.py` | Proposed headless run (notebook sections 7-9). Writes `reports/run_<tag>.json` and `outputs/predictions_oof.parquet` into `--out-dir`. Group A may use it as the container entry point or replace it. |
+| `scripts/run_ml1_modelling.py` | Proposed headless run (notebook sections 7-9). Calls `ml1.pipeline.run_pipeline`, which writes the run report, predictions, maps, feature importance and block files into `--out-dir`. Group A may use it as the container entry point or replace it. |
 | `scripts/compare_runs.py` | The comparison harness and CLI. Works on any two run folders that hold the same artifacts. |
 | `tests/test_reproducibility.py` | pytest: harness checks, two real runs on the fixture, and a negative control. |
 
@@ -15,6 +15,7 @@ Goal: two clean runs with the same code, image, inputs and configuration give id
 - Predictions are matched by stable ID (`cell_id`, then `block_id`), never by row order. IDs, columns, values and null positions must match.
 - Held-out metrics (`rmse`, `mae`, `r2`, `n`, `n_test`) and every other report field must match exactly (tolerance defaults to 0).
 - `created_utc` is the only report field skipped by default. Every skipped field and any tolerance is written to the evidence and flagged as needing team approval.
+- The feature importance table is matched by `feature`. Maps (`.png`) are not compared.
 - `*.geojson` block exports are matched by `block_id` (properties and geometry). Artifacts present in only one run are a failure.
 
 ## What keeps runs identical
@@ -38,7 +39,7 @@ python scripts/run_ml1_modelling.py --out-dir runs/run_b --fixture --fast
 python scripts/compare_runs.py runs/run_a runs/run_b --out evidence/T-33_comparison
 ```
 
-Real acceptance run (needs `data/snapshot_<tag>.parquet` and `data/snapshot_<tag>.json` from the shared drive, and `snapshot.tag` set in `config.yaml`). Run it inside Group A's image, each run in a fresh container (`docker run --rm`) writing to an empty folder. Replace the placeholders with Group A's documented build and run commands:
+Real acceptance run (needs `data/snapshot_<tag>.parquet`, `data/snapshot_<tag>.json` and the dissemination area Shapefile from the shared drive, and `snapshot.tag` set in `config.yaml`). Run it inside Group A's image, each run in a fresh container (`docker run --rm`) writing to an empty folder. Replace the placeholders with Group A's documented build and run commands:
 
 ```bash
 docker run --rm -v <shared-drive>/data:/app/data:ro -v "$PWD/runs/run_a:/app/runs/run_a" <image> \

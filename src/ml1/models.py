@@ -95,8 +95,8 @@ def fit_baseline(df: pd.DataFrame, features: list[str] = BASELINE_FEATURES, targ
 
 
 def fit_rf(df: pd.DataFrame, features: list[str] = FEATURES, target: str = TARGET,
-           params: dict | None = None, seed: int = DEFAULTS["seed"]):
-    return _fit("rf", df, list(features), target, seed, params)
+           params: dict | None = None, seed: int = DEFAULTS["seed"], n_jobs: int = -1):
+    return _fit("rf", df, list(features), target, seed, params, n_jobs=n_jobs)
 
 
 def fit_xgb(df: pd.DataFrame, features: list[str] = FEATURES, target: str = TARGET,

@@ -5,7 +5,7 @@ compares two run folders and answers one question: are they identical? Any diffe
 
 What is compared (every artifact is looked up recursively inside each run folder):
   * run reports        run_*.json       held-out metrics (rmse, mae, r2, n, n_test) and every other field
-  * prediction tables  *.parquet/*.csv  matched by STABLE ID (cell_id, then block_id, then id), not by row order
+  * prediction tables  *.parquet/*.csv  matched by STABLE ID (cell_id, block_id, feature, id), not by row order
   * block exports      *.geojson        matched by block_id: properties and geometry
 
 Rules (from the sprint plan):
@@ -44,7 +44,7 @@ ROOT = Path(__file__).resolve().parents[1]
 VOLATILE_KEYS = ("created_utc", "created_at", "timestamp", "time", "started_at", "finished_at",
                  "duration_s", "elapsed_s", "runtime_s", "hostname")
 METRIC_KEYS = frozenset({"rmse", "mae", "r2", "n", "n_test"})   # held-out metrics, listed first in the evidence
-ID_CANDIDATES = ("cell_id", "block_id", "id")
+ID_CANDIDATES = ("cell_id", "block_id", "feature", "id")
 TABLE_SUFFIXES = (".parquet", ".csv")
 
 
@@ -156,7 +156,7 @@ def compare_tables(a: pd.DataFrame, b: pd.DataFrame, rtol: float, atol: float, m
     notes: list[str] = []
     id_col = next((c for c in ID_CANDIDATES if c in a.columns and c in b.columns), None)
     if id_col is None:
-        notes.append("No stable ID column (cell_id/block_id/id) in both runs: compared by row order.")
+        notes.append("No stable ID column (cell_id/block_id/feature/id) in both runs: compared by row order.")
         a, b = a.reset_index(drop=True), b.reset_index(drop=True)
         ids_a = ids_b = None
     else:

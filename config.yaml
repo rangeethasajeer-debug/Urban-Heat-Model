@@ -34,6 +34,12 @@ model:
   random_seed: 42
   block_size_m: 1000         # spatial CV blocks
   n_folds: 5
+  target_rmse_c: 2.0       # proposed: Random Forest RMSE on held-out blocks, in °C
+
+blocks:                    # areas the predictions are summarised to; 1 km squares if no path
+  path: data/raw/dissemination_areas/lda_000b21a_e.shp
+  id_field: DAUID
+  source: Statistics Canada, 2021 Census dissemination areas (catalogue 92-169-X)
 
 earth_engine:
   project_env_var: EE_PROJECT   # each member sets their own Cloud project ID
