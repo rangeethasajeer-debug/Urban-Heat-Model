@@ -33,7 +33,6 @@ urban-heat-model/
     evaluate.py  plots.py  aggregate.py
     export.py                                    # importance, residuals, block export
     pipeline.py                                  # one run from the snapshot to the block files
-  notebooks/ml1_sections_7_9_modelling.ipynb   # modelling sections 7-9 (Member 4)
   pytest.ini                      # pythonpath = src, testpaths = tests
   tests/                          # pytest checks for every module
   scripts/                        # sample fixture, modelling run and run comparison scripts
@@ -131,7 +130,7 @@ python scripts/run_ml1_modelling.py --out-dir runs/a            # frozen snapsho
 python scripts/run_ml1_modelling.py --out-dir runs/s --fixture --fast   # sample table, smoke test only
 ```
 
-`ml1_core_heat_model.ipynb` is the official notebook: with a frozen snapshot it needs no Earth Engine, and *Restart and run all* repeats the run and shows the results. The notebooks in `notebooks/` are members' working notebooks.
+`ml1_core_heat_model.ipynb` is the official notebook: with a frozen snapshot it needs no Earth Engine, and *Restart and run all* repeats the run and shows the results.
 
 The run folder gets the run report (`reports/run_<tag>.json`), out-of-fold and full-grid predictions, residual and prediction maps, feature importance and the block files (`outputs/`). The notebook uses the same code (`ml1.pipeline.run_pipeline`).
 
@@ -163,10 +162,7 @@ The Random Forest meets the proposed target (RMSE of 2.0 °C or less). The stron
 
 ## Modelling
 
-Files: `src/ml1/cv.py`, `src/ml1/models.py`, `src/ml1/sample.py` (synthetic placeholder), `tests/test_modelling.py`,
-`notebooks/ml1_sections_7_9_modelling.ipynb` (drop-in sections 7-9). Jira: T-04 (UHM-48), T-05 (UHM-49).
-
-That notebook runs on the synthetic sample table, so the numbers and files it produces are not results. Official results come from the main notebook or `scripts/run_ml1_modelling.py`.
+Files: `src/ml1/cv.py`, `src/ml1/models.py`, `src/ml1/sample.py` (synthetic placeholder), `tests/test_modelling.py`. Jira: T-04 (UHM-48), T-05 (UHM-49).
 
 ### Use
 ```python
