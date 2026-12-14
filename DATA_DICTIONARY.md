@@ -142,6 +142,7 @@ https://doi.org/10.5281/zenodo.7254221
 - Shared-drive path: `General/data/raw/Tree_Canopy_2019.gpkg`
 - Attribute fields: SOURCE, CREATE_DATE
 - Coverage: City limits; missing values in the outer buffer are retained
+- Known gap: the file used stops at northing 4,806,702 m (EPSG:26917). The 63,571 city cells south of it (41.4%) have `canopy_pct` = 0 instead of missing, including 20,136 that WorldCover classes as tree cover. Not yet checked whether the source layer or the download ends there
 
 Record: https://www.arcgis.com/home/item.html?id=4ec13ed73f0445399e7aba79c8d97310
 
@@ -321,7 +322,7 @@ SHA-256 of `snapshot_20261210-v1.parquet`:
 
 The missing-value counts can overlap because one cell can have more than one missing value. The original snapshot is kept unchanged and incomplete rows are excluded only when preparing complete-case training data. A missing canopy or building value must not be replaced with zero.
 
-The canopy and building gaps are in the 500 m buffer outside the city limits, where the city data does not provide coverage. The snapshot contains 124 more cells than the 186,551-cell template because the snapshot uses the exact boundary and the template a boundary simplified by up to 10 m.
+The canopy and building gaps are in the 500 m buffer outside the city limits, where the city data does not provide coverage. The canopy file also has no data for the south of the city, where the value is 0 rather than missing (section 3.5). The snapshot contains 124 more cells than the 186,551-cell template because the snapshot uses the exact boundary and the template a boundary simplified by up to 10 m.
 
 Of the 190 cells without LST, 153 lie between those two outlines and never had a value, and 37 had no clear observation. Decision (2026-12-14): keep tag `20261210-v1` and document the 153 cells.
 
@@ -355,6 +356,7 @@ Two runs from the same commit are identical across the report, predictions, impo
 - Input datasets represent different years: canopy 2019, WorldCover 2021, imagery 2022–2025, buildings as of December 2026 (so they can include buildings newer than the imagery).
 - Impervious surface is the WorldCover built-up share, used as a proxy.
 - The 500 m buffer has missing canopy and building data. Zero is not a replacement for missing coverage, and those cells get no prediction.
+- Tree canopy data is missing for the south of the city and recorded as 0% (section 3.5). Random Forest RMSE is 1.82 °C with canopy and 1.85 °C without it, but canopy importance and southern canopy values should not be relied on. To be fixed in the next sprint.
 - Cells with missing observed temperatures cannot be used to calculate validation errors. They still receive predictions if all required model features are available.
 - Every tuned parameter is at an end of its tested range; a wider search was not tried.
 - Block values marked `partial` describe only part of their area, some less than 2% of it.
