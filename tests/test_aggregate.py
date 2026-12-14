@@ -25,7 +25,7 @@ def test_to_blocks():
     )
 
     # Run the aggregation function
-    result = to_blocks(preds, blocks)
+    result = to_blocks(preds, blocks, crs="EPSG:26917")
 
     # Check the results
     assert result.iloc[0]["lst_mean_c"] == 33
@@ -70,7 +70,7 @@ def test_empty_blocks():
         crs="EPSG:26917"
     )
 
-    result = to_blocks(preds, blocks)
+    result = to_blocks(preds, blocks, crs="EPSG:26917")
     empty = result[result["block_id"] == "Block_2"].iloc[0]
 
     assert len(result) == 2
@@ -78,3 +78,22 @@ def test_empty_blocks():
     assert pd.isna(empty["lst_mean_c"])
     assert pd.isna(empty["lst_max_c"])
     assert pd.isna(empty["lst_p90_c"])
+
+
+def test_cells_in_another_crs():
+    preds = pd.DataFrame({
+        "cell_id": ["A"],
+        "x": [-80.49],
+        "y": [43.45],
+        "lst_pred_c": [30.0]
+    })
+
+    blocks = gpd.GeoDataFrame(
+        {"block_id": ["Block_1"]},
+        geometry=[box(-80.5, 43.4, -80.4, 43.5)],
+        crs="EPSG:4326"
+    ).to_crs("EPSG:26917")
+
+    result = to_blocks(preds, blocks, crs="EPSG:4326")
+
+    assert result.iloc[0]["n_cells"] == 1

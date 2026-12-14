@@ -6,6 +6,7 @@ import pandas as pd
 import pytest
 
 from ml1 import stack
+from ml1.schema import SCHEMA
 from ml1.stack import (
     DEFAULT_COLUMNS, LST_NODATA, build_manifest, cell_centres, check_aligned,
     check_tag, missing_report, stack_arrays,
@@ -63,7 +64,7 @@ def test_nodata_and_nan_stay_missing():
     df = stack_arrays(lst, feats, TRANSFORM, mask, columns=DEFAULT_COLUMNS).set_index("cell_id")
     assert np.isnan(df.loc["0_0", "lst_c"])
     assert df["canopy_pct"].isna().sum() == 6
-    assert str(df["landcover"].dtype) == "Int16"
+    assert {c: str(t) for c, t in df.dtypes.items()} == {c: SCHEMA[c][0] for c in df.columns}
     assert pd.isna(df.loc["5_4", "landcover"])
     assert (df["lst_c"] != LST_NODATA).all()
 

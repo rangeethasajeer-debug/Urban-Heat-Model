@@ -15,7 +15,7 @@ dates:
   months: [6, 7, 8]          # June to August
 
 imagery:
-  cloud_cover_max: 20        # percent; PROPOSED, team to confirm
+  cloud_cover_max: 20        # percent
   landsat_collections:
     - LANDSAT/LC08/C02/T1_L2
     - LANDSAT/LC09/C02/T1_L2

@@ -3,13 +3,16 @@ import pandas as pd
 import geopandas as gpd
 
 
-def to_blocks(preds, blocks_gdf, pred_col="lst_pred_c"):
+def to_blocks(preds, blocks_gdf, pred_col="lst_pred_c", *, crs):
     """
     Aggregate predicted temperatures from 30 m grid
     cells into geographical blocks.
 
     Returns mean, maximum, 90th percentile temperature
     and valid prediction count for each block.
+
+    crs is the coordinate system of preds x and y
+    (cfg["grid"]["crs"] for the template grid).
     """
 
     # 1. Check geographical boundaries
@@ -25,7 +28,7 @@ def to_blocks(preds, blocks_gdf, pred_col="lst_pred_c"):
     points = gpd.GeoDataFrame(
         preds[["cell_id", pred_col]].copy(),
         geometry=gpd.points_from_xy(preds["x"], preds["y"]),
-        crs="EPSG:26917"
+        crs=crs
     )
 
     if points["cell_id"].duplicated().any():
