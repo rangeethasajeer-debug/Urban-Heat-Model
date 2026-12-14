@@ -156,6 +156,7 @@ def run_pipeline(cfg: dict[str, Any], root: str | Path, out_dir: str | Path, *, 
     held_out_model = models.fit_rf(train, features, params=fold_params, seed=seed, n_jobs=n_jobs)
     importance_table = importance(held_out_model, test[features], test[models.TARGET], seed=seed)
     importance_table.to_csv(outputs / "feature_importance.csv", index=False)
+    del held_out_model                                   # free it before fitting the final forest
 
     # final model: every complete cell for training, every cell with features for prediction
     log.info("fitting the final model and predicting the grid")

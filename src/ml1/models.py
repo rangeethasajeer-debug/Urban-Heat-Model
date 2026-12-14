@@ -146,12 +146,14 @@ def cross_validate(df: pd.DataFrame, model: str, features: list[str] | None = No
                                   scoring=_neg_rmse, n_jobs=1, refit=True)
             search.fit(train[features], train[target], groups=train["block_id"])
             est, best = search.best_estimator_, search.best_params_
+            del search
         else:
             est.fit(train[features], train[target])
         pred = _single_core(est).predict(test[features])
         oof.loc[test.index] = pred
         rows.append({"fold": int(k), "n_train": len(train), "n_test": len(test),
                      **metrics(test[target], pred), "best_params": best})
+        del est                  # a large forest takes gigabytes: free it before fitting the next one
     table = pd.DataFrame(rows)
     scored = oof.dropna().index
     overall = {"fold": "overall", "n_train": np.nan, "n_test": len(scored),
