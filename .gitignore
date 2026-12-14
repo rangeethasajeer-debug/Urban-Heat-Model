@@ -23,6 +23,10 @@ outputs/*
 reports/*
 !reports/.gitkeep
 
+# Local run folders and comparison evidence
+runs/
+evidence/
+
 # ---- Secrets and local settings ----
 .env
 .env.*

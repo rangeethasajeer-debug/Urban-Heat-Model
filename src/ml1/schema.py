@@ -10,14 +10,14 @@ SCHEMA = {
     "x": ("float64", "cell centre, EPSG:26917 metres"),
     "y": ("float64", "cell centre, EPSG:26917 metres"),
     "lst_c": ("float64", "°C, target; missing where masked"),
-    "ndvi": ("float64", "-1 to 1"),
-    "ndbi": ("float64", "-1 to 1"),
-    "impervious_pct": ("float64", "% of cell"),
-    "canopy_pct": ("float64", "% of cell"),
-    "building_pct": ("float64", "% of cell"),
-    "landcover": ("int64", "ESA WorldCover class code"),
-    "elevation_m": ("float64", "m"),
-    "surface_height_m": ("float64", "m (DSM - DTM)"),
+    "ndvi": ("float32", "-1 to 1"),
+    "ndbi": ("float32", "-1 to 1"),
+    "impervious_pct": ("float32", "% of cell"),
+    "canopy_pct": ("float32", "% of cell"),
+    "building_pct": ("float32", "% of cell"),
+    "landcover": ("Int16", "ESA WorldCover class code"),
+    "elevation_m": ("float32", "m"),
+    "surface_height_m": ("float32", "m (DSM - DTM)"),
 }
 
 COLUMNS = list(SCHEMA)

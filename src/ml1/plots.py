@@ -24,9 +24,9 @@ def raster_map(df, col, title):
     # Choose colour scheme
     if col == "residual_c":
         cmap = "coolwarm"
-        limit = data[col].abs().max()
+        limit = 0 if data.empty else data[col].abs().max()
 
-        if data.empty or limit == 0:
+        if limit == 0:
             limit = 1
 
         limits = {"vmin": -limit, "vmax": limit}
